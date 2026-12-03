@@ -1,5 +1,7 @@
-# syntax=docker/dockerfile:1.23.0@sha256:2780b5c3bab67f1f76c781860de469442999ed1a0d7992a5efdf2cffc0e3d769
-FROM registry.suse.com/bci/golang:1.26@sha256:9b829b1026dac4281baa0715c4dd975735665d5ff843b0e1cd20e3fbbde95302 AS base
+# syntax=docker/dockerfile:1.26.0@sha256:ecfaec9ed6d810b56388c508f4121597bfbba70d41a6dfeee4d8cad5f295fc32
+FROM golangci/golangci-lint:v2.12.2@sha256:5cceeef04e53efe1470638d4b4b4f5ceefd574955ab3941b2d9a68a8c9ad5240 AS golangci-lint
+
+FROM registry.suse.com/bci/golang:1.26@sha256:85733315d29dd631fa4f586e719703974a9980a7e6603d4b5c3f9667f11122d9 AS base
 
 ARG TARGETARCH
 ARG SRC_BRANCH=master
@@ -11,7 +13,6 @@ ENV ARCH=${TARGETARCH}
 ENV GOFLAGS=-mod=vendor
 
 ENV PROTOBUF_VER_PY=4.24.3
-ENV GOLANGCI_LINT_VERSION=v2.11.4
 
 ENV LONGHORN_INSTANCE_MANAGER_BRANCH="master"
 
@@ -32,17 +33,15 @@ RUN zypper -n install cmake curl git less file gcc python311 python311-pip pytho
     bash-completion librdmacm1 librdmacm-utils libibverbs xsltproc docbook-xsl-stylesheets \
     perl-Config-General libaio-devel glibc-devel-static glibc-devel sg3_utils iptables libltdl7 \
     libdevmapper1_03 iproute2 jq unzip zlib-devel zlib-devel-static \
-    rpm-build rdma-core-devel gcc-c++ docker open-iscsi e2fsprogs && \
+    rpm-build rdma-core-devel gcc-c++ docker open-iscsi e2fsprogs automake autoconf libtool&& \
     rm -rf /var/cache/zypp/*
 
-# Install golangci-lint
-RUN curl -fsSL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh -o /tmp/install.sh \
-    && chmod +x /tmp/install.sh \
-    && /tmp/install.sh -b /usr/local/bin ${GOLANGCI_LINT_VERSION}
+# Copy golangci-lint binary from official image
+COPY --from=golangci-lint /usr/bin/golangci-lint /usr/local/bin/golangci-lint
 
 # Install Minio
-ENV MINIO_URL_amd64=https://dl.min.io/server/minio/release/linux-amd64/archive/minio.RELEASE.2021-12-20T22-07-16Z \
-    MINIO_URL_arm64=https://dl.min.io/server/minio/release/linux-arm64/archive/minio.RELEASE.2021-12-20T22-07-16Z \
+ENV MINIO_URL_amd64=https://github.com/minio/minio/releases/download/RELEASE.2021-12-20T22-07-16Z/minio.linux-amd64.RELEASE.2021-12-20T22-07-16Z \
+    MINIO_URL_arm64=https://github.com/minio/minio/releases/download/RELEASE.2021-12-20T22-07-16Z/minio.linux-arm64.RELEASE.2021-12-20T22-07-16Z \
     MINIO_URL=MINIO_URL_${ARCH}
 RUN curl -sSfL ${!MINIO_URL} -o /usr/bin/minio && chmod +x /usr/bin/minio
 
@@ -66,9 +65,7 @@ RUN git clone https://github.com/longhorn/dep-versions.git -b ${SRC_BRANCH} /usr
         cd /usr/src/dep-versions && git checkout tags/${SRC_TAG}; \
     fi
 
-# Build libqcow from the version selected by the same dependency manifest as
-# the other Longhorn native libraries. The historical rancher-longhorn S3
-# tarball used here previously is no longer available.
+# Install libqcow
 RUN export REPO_OVERRIDE="" && \
     export COMMIT_ID_OVERRIDE="" && \
     bash /usr/src/dep-versions/scripts/build-libqcow.sh "${REPO_OVERRIDE}" "${COMMIT_ID_OVERRIDE}" && \

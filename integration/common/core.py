@@ -27,7 +27,7 @@ from common.constants import (
     RETRY_COUNTS_SHORT, RETRY_INTERVAL_SHORT,
     PROC_STATE_STARTING, PROC_STATE_RUNNING,
     PROC_STATE_ERROR,
-    ENGINE_NAME, EXPANDED_SIZE_STR,
+    ENGINE_NAME,
     VOLUME_NO_FRONTEND_NAME,
     FIXED_REPLICA_PATH1, FIXED_REPLICA_PATH2, REPLICA_NAME
 )
@@ -274,8 +274,13 @@ def get_dev_path(name):
     return os.path.join(LONGHORN_DEV_DIR, name)
 
 
-def get_expansion_snapshot_name():
-    return 'expand-{0}'.format(EXPANDED_SIZE_STR)
+def get_expansion_snapshot_name(grpc_replica_client):
+    # The expansion snapshot name includes the volume name suffix, so it depends
+    # on how the replica was launched. Discover it from the replica chain, where
+    # the expansion snapshot is the parent of the head (chain[1]).
+    chain = grpc_replica_client.replica_get().chain
+    disk_name = chain[1]
+    return disk_name[len('volume-snap-'):-len('.img')]
 
 
 def get_replica_paths_from_snapshot_name(snap_name):
@@ -387,6 +392,7 @@ def restore_with_frontend(url, engine_name, backup):
     client.volume_frontend_start(FRONTEND_TGT_BLOCKDEV)
     v = client.volume_get()
     assert v.frontendState == "up"
+    get_blockdev(v.name)
     return
 
 
@@ -515,6 +521,9 @@ def snapshot_revert_with_frontend(url, engine_name, name):
     client.volume_frontend_shutdown()
     cmd.snapshot_revert(url, name)
     client.volume_frontend_start(FRONTEND_TGT_BLOCKDEV)
+    v = client.volume_get()
+    assert v.frontendState == "up"
+    get_blockdev(v.name)
 
 
 def cleanup_replica_dir(dir=""):
@@ -547,10 +556,13 @@ def open_replica(grpc_client, size=SIZE):
 
 def get_blockdev(volume):
     dev = blockdev(volume)
-    for i in range(10):
-        if not dev.ready():
-            time.sleep(1)
-    assert dev.ready()
+    ready = False
+    for _ in range(RETRY_COUNTS):
+        ready = dev.ready()
+        if ready:
+            break
+        time.sleep(RETRY_INTERVAL)
+    assert ready
     return dev
 
 
@@ -754,6 +766,9 @@ def expand_volume_with_frontend(grpc_controller_client, size):  # NOQA
     grpc_controller_client.volume_expand(size)
     wait_for_volume_expansion(grpc_controller_client, size)
     grpc_controller_client.volume_frontend_start(FRONTEND_TGT_BLOCKDEV)
+    v = grpc_controller_client.volume_get()
+    assert v.frontendState == "up"
+    get_blockdev(v.name)
 
 
 def wait_for_volume_expansion(grpc_controller_client, size):  # NOQA

@@ -922,6 +922,11 @@ func (r *Replica) revertDisk(parentDiskFileName, created string) (*Replica, erro
 		return nil, err
 	}
 
+	// The reverted replica replaces r, so r's files are closed here. Windows
+	// refuses to remove a file that is still open, which would leave the old
+	// head image behind without its metadata.
+	r.closeWithoutWritingMetaData()
+
 	// Need to execute before r.Reload() to update r.diskChildrenMap
 	if err = r.rmDisk(oldHead); err != nil {
 		return nil, err

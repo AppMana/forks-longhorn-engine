@@ -200,6 +200,42 @@ func (s *TestSuite) TestSnapshot(c *C) {
 	c.Assert(disks["volume-head-002.img"].Size, Equals, "0")
 }
 
+func (s *TestSuite) TestRevertClosesReplacedReplicaFiles(c *C) {
+	dir, err := os.MkdirTemp("", "replica")
+	c.Assert(err, IsNil)
+	defer func() {
+		errRemove := os.RemoveAll(dir)
+		c.Assert(errRemove, IsNil)
+	}()
+
+	r, err := New(context.Background(), 9, 3, dir, nil, false, false, 250, 0, false, false, types.ReplicaStateInitial, 9, "")
+	c.Assert(err, IsNil)
+
+	err = r.Snapshot("000", true, getNow(), nil)
+	c.Assert(err, IsNil)
+
+	replaced := r
+	c.Assert(replaced.info.Head, Equals, "volume-head-001.img")
+	r, err = replaced.Revert("volume-snap-000.img", getNow())
+	c.Assert(err, IsNil)
+	defer func() {
+		errClose := r.Close()
+		c.Assert(errClose, IsNil)
+	}()
+
+	for i, f := range replaced.volume.files {
+		if f == nil {
+			continue
+		}
+		_, errRead := f.ReadAt(make([]byte, 1), 0)
+		c.Assert(errRead, ErrorMatches, ".*file already closed.*", Commentf("file %d of the replaced replica is still open", i))
+	}
+
+	_, err = os.Stat(path.Join(dir, "volume-head-001.img"))
+	c.Assert(os.IsNotExist(err), Equals, true)
+	c.Assert(r.info.Head, Equals, "volume-head-002.img")
+}
+
 func (s *TestSuite) TestRevert(c *C) {
 	dir, err := os.MkdirTemp("", "replica")
 	c.Assert(err, IsNil)

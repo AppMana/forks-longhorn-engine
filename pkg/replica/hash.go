@@ -318,13 +318,16 @@ func encodeToFile(obj interface{}, path string) (err error) {
 	if err != nil {
 		return err
 	}
-	defer func() {
+
+	if err := json.NewEncoder(f).Encode(&obj); err != nil {
 		if errClose := f.Close(); errClose != nil {
 			logrus.WithError(errClose).Errorf("Failed to close checksum file %v", tmpPath)
 		}
-	}()
+		return err
+	}
 
-	if err := json.NewEncoder(f).Encode(&obj); err != nil {
+	// Windows refuses to rename a file that is still open.
+	if err := f.Close(); err != nil {
 		return err
 	}
 

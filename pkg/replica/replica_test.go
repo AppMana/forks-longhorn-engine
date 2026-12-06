@@ -1374,3 +1374,24 @@ func (s *TestSuite) TestUnmap(c *C) {
 	c.Assert(err, IsNil)
 	c.Assert(ret, Equals, 0)
 }
+
+func (s *TestSuite) TestChecksumFileEncodeReplacesExistingFile(c *C) {
+	dir, err := os.MkdirTemp("", "replica")
+	c.Assert(err, IsNil)
+	defer func() {
+		errRemove := os.RemoveAll(dir)
+		c.Assert(errRemove, IsNil)
+	}()
+
+	file := path.Join(dir, "volume-snap-000.img.checksum")
+	for _, checksum := range []string{"first", "second"} {
+		err = encodeToFile(map[string]string{"checksum": checksum}, file)
+		c.Assert(err, IsNil)
+	}
+
+	raw, err := os.ReadFile(file)
+	c.Assert(err, IsNil)
+	c.Assert(string(raw), Equals, "{\"checksum\":\"second\"}\n")
+	_, err = os.Stat(file + "." + tmpFileSuffix)
+	c.Assert(os.IsNotExist(err), Equals, true)
+}

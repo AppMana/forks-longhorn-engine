@@ -6,6 +6,8 @@ github.com/AppMana/forks-go-iscsi-helper v0.0.0-20261203164250-621694fb0aad h1:E
 github.com/AppMana/forks-go-iscsi-helper v0.0.0-20261203164250-621694fb0aad/go.mod h1:jxs94JThYN+ZVoHZgXMU0ZSEpTecfRVSp09iYTtU2vo=
 github.com/AppMana/forks-sparse-tools v0.0.0-20261203163902-3f7f4dbb3e0a h1:ga5vxUKy3VivfB+cadmbto7m1AOTs9GDZNXWI26+l2I=
 github.com/AppMana/forks-sparse-tools v0.0.0-20261203163902-3f7f4dbb3e0a/go.mod h1:CXt1mIfHMD5mNqX0lYX6Wq01qdAV8zZxQOwxQIkEyBQ=
+github.com/AppMana/forks-sparse-tools v0.0.0-20261206154435-f65388e6b7d3 h1:dq/Zlv+7P7ZcLjAWYK3w5TdhrhxW57KQgfygZbSYiuU=
+github.com/AppMana/forks-sparse-tools v0.0.0-20261206154435-f65388e6b7d3/go.mod h1:CXt1mIfHMD5mNqX0lYX6Wq01qdAV8zZxQOwxQIkEyBQ=
 github.com/Azure/azure-sdk-for-go/sdk/azcore v1.16.0 h1:JZg6HRh6W6U4OLl6lk7BZ7BLisIzM9dG1R50zUk9C/M=
 github.com/Azure/azure-sdk-for-go/sdk/azcore v1.16.0/go.mod h1:YL1xnZ6QejvQHWJrX/AvhFl4WW4rqHVoKspWNVwFk0M=
 github.com/Azure/azure-sdk-for-go/sdk/azidentity v1.8.0 h1:B/dfvscEQtew9dVuoxqxrUKKv8Ih2f55PydknDamU+g=

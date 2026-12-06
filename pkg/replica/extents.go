@@ -5,12 +5,10 @@ import "github.com/longhorn/longhorn-engine/pkg/types"
 const MaxExtentsBuffer = 1024
 
 func LoadDiffDiskLocationList(diffDisk *diffDisk, disk types.DiffDisk, currentFileIndex byte) error {
-	fd := disk.Fd()
-
 	start := uint64(0)
 	end := uint64(len(diffDisk.location)) * uint64(diffDisk.sectorSize)
 	for {
-		extents, more, err := queryAllocatedExtents(fd, start, end-start, MaxExtentsBuffer)
+		extents, more, err := queryAllocatedExtents(disk, start, end-start, MaxExtentsBuffer)
 		if err != nil {
 			return err
 		}

@@ -2,15 +2,19 @@
 
 package replica
 
-import "github.com/rancher/go-fibmap"
+import (
+	"github.com/rancher/go-fibmap"
+
+	"github.com/longhorn/longhorn-engine/pkg/types"
+)
 
 type allocatedExtent struct {
 	Logical uint64
 	Length  uint64
 }
 
-func queryAllocatedExtents(fd uintptr, start, length uint64, maxExtents uint32) ([]allocatedExtent, bool, error) {
-	extents, errno := fibmap.Fiemap(fd, start, length, maxExtents)
+func queryAllocatedExtents(disk types.DiffDisk, start, length uint64, maxExtents uint32) ([]allocatedExtent, bool, error) {
+	extents, errno := fibmap.Fiemap(disk.Fd(), start, length, maxExtents)
 	if errno != 0 {
 		return nil, false, errno
 	}
@@ -26,6 +30,8 @@ func queryAllocatedExtents(fd uintptr, start, length uint64, maxExtents uint32) 
 }
 
 func extentQueriesSupported(fd uintptr, size uint64) error {
-	_, _, err := queryAllocatedExtents(fd, 0, size, 1)
-	return err
+	if _, errno := fibmap.Fiemap(fd, 0, size, 1); errno != 0 {
+		return errno
+	}
+	return nil
 }

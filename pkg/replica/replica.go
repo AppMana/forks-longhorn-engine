@@ -167,11 +167,6 @@ func construct(ctx context.Context, readonly bool, size, sectorSize int64, dir, 
 		return nil, err
 	}
 
-	// Each layer's block map comes from the layer's allocated ranges.
-	if err := sparse.CheckExactAllocation(dir); err != nil {
-		return nil, err
-	}
-
 	r := &Replica{
 		ctx:                       ctx,
 		dir:                       dir,
@@ -337,7 +332,21 @@ func (r *Replica) Reload() (*Replica, error) {
 		return nil, err
 	}
 	newReplica.info.Dirty = r.info.Dirty
+	r.releaseFiles()
 	return newReplica, nil
+}
+
+// releaseFiles closes the files of a replica that another replica on the same
+// directory replaces, without writing its metadata. ReFS keeps a removed file
+// in its directory while any handle on it is open.
+func (r *Replica) releaseFiles() {
+	r.closeWithoutWritingMetaData()
+	for i := range r.volume.files {
+		if !r.isBackingFile(i) {
+			r.volume.files[i] = nil
+		}
+	}
+	r.closeRevisionFile()
 }
 
 func (r *Replica) findDisk(name string) int {
@@ -943,19 +952,14 @@ func (r *Replica) revertDisk(parentDiskFileName, created string) (*Replica, erro
 	// The reverted replica replaces r, so r's files are closed here. Windows
 	// refuses to remove a file that is still open, which would leave the old
 	// head image behind without its metadata.
-	r.closeWithoutWritingMetaData()
+	r.releaseFiles()
 
 	// Need to execute before r.Reload() to update r.diskChildrenMap
 	if err = r.rmDisk(oldHead); err != nil {
 		return nil, err
 	}
 
-	rNew, err := r.Reload()
-	if err != nil {
-		return nil, err
-	}
-	r.closeRevisionFile()
-	return rNew, nil
+	return r.Reload()
 }
 
 func (r *Replica) createDisk(name string, userCreated bool, created string, labels map[string]string, size int64) (err error) {
@@ -1128,6 +1132,18 @@ func (r *Replica) openLiveChain() error {
 
 		r.volume.files = append(r.volume.files, f)
 		r.activeDiskData = append(r.activeDiskData, r.diskData[parent])
+	}
+
+	// The replica is its head's only writer, so it finishes or undoes what
+	// a stopped write or unmap left in the head before reading it.
+	if !r.readOnly && len(r.volume.files) > 1 {
+		if head, ok := r.volume.files[len(r.volume.files)-1].(interface {
+			GetFieMap() *sparse.FiemapFile
+		}); ok {
+			if err := head.GetFieMap().RecoverAllocation(); err != nil {
+				return errors.Wrapf(err, "failed to recover the allocation of head %v", r.info.Head)
+			}
+		}
 	}
 
 	return nil

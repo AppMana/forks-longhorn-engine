@@ -2,27 +2,18 @@ package backupstore
 
 import (
 	"os"
-	"unsafe"
-
-	"golang.org/x/sys/windows"
 )
 
-const fsctlSetZeroData = 0x000980c8
-
-type fileZeroDataInformation struct {
-	FileOffset      int64
-	BeyondFinalZero int64
-}
-
+// fillZeros writes a block of zeros, allocating it as fallocate does on
+// Linux: the zeros are the restored delta's data for that block.
 func fillZeros(volume *os.File, offset, length int64) error {
-	zeroRange := fileZeroDataInformation{
-		FileOffset:      offset,
-		BeyondFinalZero: offset + length,
+	zeros := make([]byte, 1<<20)
+	for written := int64(0); written < length; {
+		n := min(int64(len(zeros)), length-written)
+		if _, err := volume.WriteAt(zeros[:n], offset+written); err != nil {
+			return err
+		}
+		written += n
 	}
-	var returned uint32
-	return windows.DeviceIoControl(
-		windows.Handle(volume.Fd()), fsctlSetZeroData,
-		(*byte)(unsafe.Pointer(&zeroRange)), uint32(unsafe.Sizeof(zeroRange)),
-		nil, 0, &returned, nil,
-	)
+	return nil
 }

@@ -8,6 +8,7 @@ import (
 	"github.com/cockroachdb/errors"
 	"github.com/sirupsen/logrus"
 
+	"github.com/longhorn/backupstore"
 	"github.com/longhorn/sparse-tools/sparse"
 )
 
@@ -68,15 +69,22 @@ func (status *RestoreStatus) OpenVolumeDev(volDevName string) (*os.File, string,
 		}
 	}
 
-	file, err := os.Create(volDevName)
+	file, err := sparse.CreateSparseFile(volDevName)
 	return file, volDevName, err
 }
 
+// CloseVolumeDev closes the file a restore wrote and gives it the allocation
+// map of the backup blocks written to it. Restores write whole blocks of at
+// least backupstore.DEFAULT_BLOCK_SIZE at multiples of it.
 func (status *RestoreStatus) CloseVolumeDev(volDev *os.File) error {
 	if volDev == nil {
 		return nil
 	}
-	return volDev.Close()
+	name := volDev.Name()
+	if err := volDev.Close(); err != nil {
+		return err
+	}
+	return sparse.AdoptAllocation(name, backupstore.DEFAULT_BLOCK_SIZE)
 }
 
 func (status *RestoreStatus) UpdateRestoreStatus(snapshot string, rp int, re error) {

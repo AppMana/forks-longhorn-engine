@@ -58,3 +58,34 @@ func TestRevertReleasesReplacedReplica(t *testing.T) {
 		t.Fatalf("removing the directory of the closed reverted replica: %v", err)
 	}
 }
+
+// Reload replaces the replica, so the replaced replica releases its files as
+// soon as the new one has opened them, whether or not its caller closes it.
+func TestReloadReleasesReplacedReplica(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "replica")
+	r, err := New(context.Background(), 3*b, b, dir, nil, false, false, 250, 0, false, false, types.ReplicaStateInitial, 3*b, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	reloaded, err := r.Reload()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, f := range r.volume.files {
+		if f != nil && !r.isBackingFile(i) {
+			t.Errorf("the replaced replica still holds layer %d open", i)
+		}
+	}
+	if r.revisionFile != nil {
+		t.Error("the replaced replica still holds the revision counter open")
+	}
+	if err := r.Close(); err != nil {
+		t.Fatalf("closing the replaced replica: %v", err)
+	}
+	if err := reloaded.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.RemoveAll(dir); err != nil {
+		t.Fatalf("removing the directory: %v", err)
+	}
+}

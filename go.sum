@@ -1,13 +1,11 @@
-github.com/AppMana/forks-backupstore v0.0.0-20261203164423-49874c54a7b7 h1:uzHFwdGUwGTzISU0OVGqVYCx94BwQR0UZh00NaXoNHE=
-github.com/AppMana/forks-backupstore v0.0.0-20261203164423-49874c54a7b7/go.mod h1:jYI2uKTOA2ke0PMG8At5zaHPL3g/l5boJ6BLo+C4rSw=
+github.com/AppMana/forks-backupstore v0.0.0-20261206180309-cafbca7dc277 h1:Qglc9AzOmsujJiGOwwXFAD51zDEEqZzNjaG6GDB8oes=
+github.com/AppMana/forks-backupstore v0.0.0-20261206180309-cafbca7dc277/go.mod h1:jYI2uKTOA2ke0PMG8At5zaHPL3g/l5boJ6BLo+C4rSw=
 github.com/AppMana/forks-go-common-libs v0.0.0-20261203164207-be87537f4595 h1:7tImZUCcAcbuBiDNSEVqqr00fbSN8VlckP7PkY6bJIk=
 github.com/AppMana/forks-go-common-libs v0.0.0-20261203164207-be87537f4595/go.mod h1:pjOR2fdQA0dNp3is1xfA+Ni2PjPDP+JuOoSEjdL2cfQ=
 github.com/AppMana/forks-go-iscsi-helper v0.0.0-20261203164250-621694fb0aad h1:EyxtyHvErHdjur47Yg3QFoI4Xho3k3gYdRHcZPsyLQc=
 github.com/AppMana/forks-go-iscsi-helper v0.0.0-20261203164250-621694fb0aad/go.mod h1:jxs94JThYN+ZVoHZgXMU0ZSEpTecfRVSp09iYTtU2vo=
-github.com/AppMana/forks-sparse-tools v0.0.0-20261203163902-3f7f4dbb3e0a h1:ga5vxUKy3VivfB+cadmbto7m1AOTs9GDZNXWI26+l2I=
-github.com/AppMana/forks-sparse-tools v0.0.0-20261203163902-3f7f4dbb3e0a/go.mod h1:CXt1mIfHMD5mNqX0lYX6Wq01qdAV8zZxQOwxQIkEyBQ=
-github.com/AppMana/forks-sparse-tools v0.0.0-20261206154435-f65388e6b7d3 h1:dq/Zlv+7P7ZcLjAWYK3w5TdhrhxW57KQgfygZbSYiuU=
-github.com/AppMana/forks-sparse-tools v0.0.0-20261206154435-f65388e6b7d3/go.mod h1:CXt1mIfHMD5mNqX0lYX6Wq01qdAV8zZxQOwxQIkEyBQ=
+github.com/AppMana/forks-sparse-tools v0.0.0-20261206180730-2b4521ac8fc9 h1:CsXU3faEYYvHjYDDhDZAPjBDcU6Bhk25DU2Zsm6DqIc=
+github.com/AppMana/forks-sparse-tools v0.0.0-20261206180730-2b4521ac8fc9/go.mod h1:CXt1mIfHMD5mNqX0lYX6Wq01qdAV8zZxQOwxQIkEyBQ=
 github.com/Azure/azure-sdk-for-go/sdk/azcore v1.16.0 h1:JZg6HRh6W6U4OLl6lk7BZ7BLisIzM9dG1R50zUk9C/M=
 github.com/Azure/azure-sdk-for-go/sdk/azcore v1.16.0/go.mod h1:YL1xnZ6QejvQHWJrX/AvhFl4WW4rqHVoKspWNVwFk0M=
 github.com/Azure/azure-sdk-for-go/sdk/azidentity v1.8.0 h1:B/dfvscEQtew9dVuoxqxrUKKv8Ih2f55PydknDamU+g=

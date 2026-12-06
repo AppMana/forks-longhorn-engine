@@ -304,7 +304,7 @@ func (d *diffDisk) lookup(sector int64) (byte, error) {
 
 	if d.location[sector] == 0 {
 		for i := len(d.files) - 1; i > 1; i-- {
-			extents, _, err := queryAllocatedExtents(d.files[i].Fd(), uint64(sector*d.sectorSize), uint64(d.sectorSize), 1)
+			extents, _, err := queryAllocatedExtents(d.files[i], uint64(sector*d.sectorSize), uint64(d.sectorSize), 1)
 			if err != nil {
 				return 0, err
 			}

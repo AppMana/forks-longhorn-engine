@@ -25,15 +25,15 @@ func DuplicateDevice(src, dest string) error {
 }
 
 // getFileAllocationSize returns the bytes allocated to a file. For a sparse
-// file that is the sum of its allocated ranges: they include data still in
-// the cache, as st_blocks does on Linux, while FileStandardInfo.AllocationSize
-// counts only data the cache has flushed.
+// file, a replica layer, that is its 4 KiB blocks from its allocation map, as
+// st_blocks counts them on Linux; the volume allocates in larger units.
 func getFileAllocationSize(path string) (int64, error) {
 	file, err := os.Open(path)
 	if err != nil {
 		return 0, err
 	}
-	defer file.Close()
+	fiemap := sparse.NewFiemapFile(file)
+	defer fiemap.Close()
 	info := fileStandardInfo{}
 	if err := windows.GetFileInformationByHandleEx(
 		windows.Handle(file.Fd()), windows.FileStandardInfo,
@@ -48,7 +48,7 @@ func getFileAllocationSize(path string) (int64, error) {
 	if basic.FileAttributes&windows.FILE_ATTRIBUTE_SPARSE_FILE == 0 {
 		return info.AllocationSize, nil
 	}
-	return allocatedRangesSize(sparse.NewFiemapFile(file), uint64(info.EndOfFile))
+	return allocatedRangesSize(fiemap, uint64(info.EndOfFile))
 }
 
 func allocatedRangesSize(file *sparse.FiemapFile, end uint64) (int64, error) {

@@ -1003,10 +1003,8 @@ func (s *TestSuite) TestSnapshotReadWrite(c *C) {
 	byteEquals(c, readBuf, buf)
 	byteEquals(c, r.volume.location, []byte{3, 2, 1})
 
-	replaced := r
 	r, err = r.Reload()
 	c.Assert(err, IsNil)
-	c.Assert(replaced.Close(), IsNil)
 
 	_, err = r.ReadAt(readBuf, 0)
 	c.Assert(err, IsNil)

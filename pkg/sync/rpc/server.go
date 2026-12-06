@@ -245,7 +245,7 @@ func (s *SyncAgentServer) StartRestore(backupURL, requestedBackupName, snapshotD
 		if err != nil {
 			logrus.Warn("Failed to initiate the backup restore, will do revert and clean up then.")
 			if newRestoreStatus.ToFileName != newRestoreStatus.SnapshotDiskName {
-				if errRemove := os.Remove(newRestoreStatus.ToFileName); errRemove != nil {
+				if errRemove := sparse.RemoveName(newRestoreStatus.ToFileName); errRemove != nil {
 					logrus.WithError(errRemove).Errorf("Failed to remove file %v", newRestoreStatus.ToFileName)
 				}
 			}
@@ -329,7 +329,11 @@ func (s *SyncAgentServer) Reset(ctx context.Context, req *emptypb.Empty) (*empty
 func (*SyncAgentServer) FileRemove(ctx context.Context, req *enginerpc.FileRemoveRequest) (*emptypb.Empty, error) {
 	logrus.Infof("Running rm %v", req.FileName)
 
-	if err := os.Remove(req.FileName); err != nil {
+	if _, err := os.Lstat(req.FileName); err != nil {
+		logrus.Infof("Error running %s %v: %v", "rm", req.FileName, err)
+		return nil, err
+	}
+	if err := sparse.RemoveName(req.FileName); err != nil {
 		logrus.Infof("Error running %s %v: %v", "rm", req.FileName, err)
 		return nil, err
 	}
@@ -341,7 +345,7 @@ func (*SyncAgentServer) FileRemove(ctx context.Context, req *enginerpc.FileRemov
 func (*SyncAgentServer) FileRename(ctx context.Context, req *enginerpc.FileRenameRequest) (*emptypb.Empty, error) {
 	logrus.Infof("Running rename file from %v to %v", req.OldFileName, req.NewFileName)
 
-	if err := os.Rename(req.OldFileName, req.NewFileName); err != nil {
+	if err := sparse.ReplaceName(req.OldFileName, req.NewFileName); err != nil {
 		logrus.Infof("Error running %s from %v to %v: %v", "rename", req.OldFileName, req.NewFileName, err)
 		return nil, err
 	}
@@ -490,7 +494,7 @@ func (s *SyncAgentServer) fileSyncLocal(ctx context.Context, req *enginerpc.File
 			log.WithError(err).Warn("Failed to sync files locally, reverting changes")
 
 			for _, targetPath := range targetPaths {
-				if removeErr := os.Remove(targetPath); removeErr != nil && removeErr != os.ErrNotExist {
+				if removeErr := sparse.RemoveName(targetPath); removeErr != nil {
 					log.WithError(removeErr).Warnf("Failed to remove file %v", targetPath)
 				}
 			}
@@ -1197,7 +1201,7 @@ func (s *SyncAgentServer) extraIncrementalFullRestoreOperations(restoreStatus *r
 	}()
 
 	// Replace old snapshot and the related meta file
-	if err := os.Rename(tmpSnapshotDiskName, snapshotDiskName); err != nil {
+	if err := sparse.ReplaceName(tmpSnapshotDiskName, snapshotDiskName); err != nil {
 		return errors.Wrapf(err, "failed to replace old snapshot %v with the new fully restored file %v",
 			snapshotDiskName, tmpSnapshotDiskName)
 	}

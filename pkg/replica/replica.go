@@ -167,6 +167,11 @@ func construct(ctx context.Context, readonly bool, size, sectorSize int64, dir, 
 		return nil, err
 	}
 
+	// Each layer's block map comes from the layer's allocated ranges.
+	if err := sparse.CheckExactAllocation(dir); err != nil {
+		return nil, err
+	}
+
 	r := &Replica{
 		ctx:                       ctx,
 		dir:                       dir,
@@ -400,7 +405,7 @@ func (r *Replica) hardlinkDisk(target, source string) error {
 
 	if _, err := os.Stat(r.diskPath(target)); err == nil {
 		logrus.Infof("Removing old file %s", target)
-		if err := os.Remove(r.diskPath(target)); err != nil {
+		if err := sparse.RemoveName(r.diskPath(target)); err != nil {
 			return errors.Wrapf(err, "failed to remove %s", target)
 		}
 	}
@@ -676,7 +681,20 @@ func (r *Replica) closeWithoutWritingMetaData() {
 
 func (r *Replica) close() error {
 	r.closeWithoutWritingMetaData()
+	r.closeRevisionFile()
 	return r.writeVolumeMetaData(false, r.info.Rebuilding)
+}
+
+// closeRevisionFile closes this replica's handle on the revision counter.
+// The replica that replaces it on Reload or Revert opens its own.
+func (r *Replica) closeRevisionFile() {
+	if r.revisionFile == nil {
+		return
+	}
+	if err := r.revisionFile.Close(); err != nil {
+		logrus.WithError(err).Error("Failed to close revision counter file")
+	}
+	r.revisionFile = nil
 }
 
 func (r *Replica) encodeToFile(obj interface{}, file string) (rollbackFunc func() error, err error) {
@@ -814,19 +832,19 @@ func (r *Replica) linkDisk(oldName, newName string) (rollbackFunc func() error, 
 
 	destMetadata := r.diskPath(newName + diskutil.DiskMetadataSuffix)
 	logrus.Infof("Cleaning up new disk metadata file path %v before linking", destMetadata)
-	if err := os.RemoveAll(destMetadata); err != nil {
+	if err := sparse.RemoveName(destMetadata); err != nil {
 		return rollbackFunc, errors.Wrapf(err, "failed to clean up new disk metadata file %v before linking", destMetadata)
 	}
 
 	destChecksum := r.diskPath(newName + diskutil.DiskChecksumSuffix)
 	logrus.Infof("Cleaning up new disk checksum file %v before linking", destChecksum)
-	if err := os.RemoveAll(destChecksum); err != nil {
+	if err := sparse.RemoveName(destChecksum); err != nil {
 		return rollbackFunc, errors.Wrapf(err, "failed to clean up new disk checksum file %v before linking", destChecksum)
 	}
 
 	dest := r.diskPath(newName)
 	logrus.Infof("Cleaning up new disk file %v before linking", dest)
-	if err := os.RemoveAll(dest); err != nil {
+	if err := sparse.RemoveName(dest); err != nil {
 		return rollbackFunc, errors.Wrapf(err, "failed to clean up new disk file %v before linking", dest)
 	}
 
@@ -871,17 +889,17 @@ func (r *Replica) rmDisk(name string) error {
 	logrus.Infof("Removing disk %v", name)
 
 	diskPath := r.diskPath(name)
-	lastErr := os.RemoveAll(diskPath)
+	lastErr := sparse.RemoveName(diskPath)
 	if lastErr != nil {
 		logrus.WithError(lastErr).Errorf("Failed to remove disk file %v", diskPath)
 	}
 	diskMetaPath := r.diskPath(name + diskutil.DiskMetadataSuffix)
-	if err := os.RemoveAll(diskMetaPath); err != nil {
+	if err := sparse.RemoveName(diskMetaPath); err != nil {
 		lastErr = err
 		logrus.WithError(lastErr).Errorf("Failed to remove disk metadata file %v", diskMetaPath)
 	}
 	diskChecksumPath := r.diskPath(name + diskutil.DiskChecksumSuffix)
-	if err := os.RemoveAll(diskChecksumPath); err != nil {
+	if err := sparse.RemoveName(diskChecksumPath); err != nil {
 		lastErr = err
 		logrus.WithError(lastErr).Errorf("Failed to remove disk checksum file %v", diskChecksumPath)
 	}
@@ -936,6 +954,7 @@ func (r *Replica) revertDisk(parentDiskFileName, created string) (*Replica, erro
 	if err != nil {
 		return nil, err
 	}
+	r.closeRevisionFile()
 	return rNew, nil
 }
 
@@ -1243,10 +1262,10 @@ func (r *Replica) Delete() error {
 		}
 	}
 
-	if err := os.Remove(r.diskPath(volumeMetaData)); err != nil {
+	if err := sparse.RemoveName(r.diskPath(volumeMetaData)); err != nil {
 		logrus.WithError(err).Warnf("Failed to remove %s", volumeMetaData)
 	}
-	if err := os.Remove(r.diskPath(revisionCounterFile)); err != nil {
+	if err := sparse.RemoveName(r.diskPath(revisionCounterFile)); err != nil {
 		logrus.WithError(err).Warnf("Failed to remove %s", revisionCounterFile)
 	}
 	return nil

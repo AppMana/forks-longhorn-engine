@@ -25,8 +25,15 @@ func (s *TestSuite) TestBackup(c *C) {
 		c.Assert(errRemove, IsNil)
 	}()
 
+	// Windows refuses to remove a directory that is a process's working
+	// directory, so the deferred removal needs the previous one back.
+	previousDir, err := os.Getwd()
+	c.Assert(err, IsNil)
 	err = os.Chdir(dir)
 	c.Assert(err, IsNil)
+	defer func() {
+		c.Assert(os.Chdir(previousDir), IsNil)
+	}()
 
 	r, err := New(context.Background(), 10*mb, bs, dir, nil, false, false, 250, 0, false, false, types.ReplicaStateInitial, 10*mb, "")
 	c.Assert(err, IsNil)
@@ -59,6 +66,9 @@ func (s *TestSuite) TestBackup(c *C) {
 	c.Assert(mappings.Mappings[0].Size, Equals, int64(2*mb))
 	c.Assert(mappings.Mappings[1].Offset, Equals, int64(2*mb))
 	c.Assert(mappings.Mappings[1].Size, Equals, int64(2*mb))
+
+	err = rb.CloseSnapshot(snap, volume)
+	c.Assert(err, IsNil)
 }
 
 func (s *TestSuite) TestBackupWithBackups(c *C) {
@@ -102,8 +112,15 @@ func (s *TestSuite) testBackupWithBackups(c *C, backingFile *backingfile.Backing
 		c.Assert(errRemove, IsNil)
 	}()
 
+	// Windows refuses to remove a directory that is a process's working
+	// directory, so the deferred removal needs the previous one back.
+	previousDir, err := os.Getwd()
+	c.Assert(err, IsNil)
 	err = os.Chdir(dir)
 	c.Assert(err, IsNil)
+	defer func() {
+		c.Assert(os.Chdir(previousDir), IsNil)
+	}()
 	volume := "test"
 
 	r, err := New(context.Background(), 10*mb, bs, dir, backingFile, false, false, 250, 0, false, false, types.ReplicaStateInitial, 10*mb, "")

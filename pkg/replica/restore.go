@@ -7,6 +7,8 @@ import (
 
 	"github.com/cockroachdb/errors"
 	"github.com/sirupsen/logrus"
+
+	"github.com/longhorn/sparse-tools/sparse"
 )
 
 type RestoreStatus struct {
@@ -61,7 +63,7 @@ func (status *RestoreStatus) StartNewRestore(backupURL, currentRestoringBackup, 
 func (status *RestoreStatus) OpenVolumeDev(volDevName string) (*os.File, string, error) {
 	if _, err := os.Stat(volDevName); err == nil {
 		logrus.WithError(err).Warnf("File %s for the restore exists, will remove and re-create it", volDevName)
-		if err := os.RemoveAll(volDevName); err != nil {
+		if err := sparse.RemoveName(volDevName); err != nil {
 			return nil, "", errors.Wrapf(err, "failed to clean up the existing file %v before restore", volDevName)
 		}
 	}

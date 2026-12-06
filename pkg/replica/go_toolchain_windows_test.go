@@ -22,9 +22,11 @@ func TestBuiltWithPOSIXRemoveAll(t *testing.T) {
 	}
 }
 
-// TestRemoveAllThenLinkOverOpenImage is hardlinkDisk's sequence on an image
-// that a replica still has open through sparse-tools.
-func TestRemoveAllThenLinkOverOpenImage(t *testing.T) {
+// TestRemoveNameThenLinkOverOpenImage is hardlinkDisk's sequence on an image
+// that a replica still has open through sparse-tools. ReFS keeps a deleted
+// open file's name until the last handle closes, so the replica removes image
+// names with sparse.RemoveName.
+func TestRemoveNameThenLinkOverOpenImage(t *testing.T) {
 	dir := t.TempDir()
 	source := filepath.Join(dir, "volume-head-000.img")
 	dest := filepath.Join(dir, "volume-snap-000.img")
@@ -40,11 +42,11 @@ func TestRemoveAllThenLinkOverOpenImage(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := os.RemoveAll(dest); err != nil {
-		t.Fatalf("RemoveAll(%s) with the image open: %v", dest, err)
+	if err := sparse.RemoveName(dest); err != nil {
+		t.Fatalf("RemoveName(%s) with the image open: %v", dest, err)
 	}
 	if err := os.Link(source, dest); err != nil {
-		t.Fatalf("Link onto %s after RemoveAll with the old image still open: %v", dest, err)
+		t.Fatalf("Link onto %s after RemoveName with the old image still open: %v", dest, err)
 	}
 	data, err := os.ReadFile(dest)
 	if err != nil || string(data) != "head" {

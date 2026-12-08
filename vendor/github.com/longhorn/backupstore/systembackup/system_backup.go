@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"net/url"
 	"os"
-	"path/filepath"
+	pathpkg "path"
 	"strings"
 	"time"
 
@@ -148,12 +148,12 @@ func LoadConfig(name, longhornVersion, backupTargetURL string) (*Config, error) 
 
 func getSystemBackupConfigURI(cfg *Config) string {
 	systemBackupURI := getSystemBackupURI(cfg.Name, cfg.LonghornVersion)
-	return filepath.Join(systemBackupURI, ConfigFile)
+	return pathpkg.Join(systemBackupURI, ConfigFile)
 }
 
 func getSystemBackupZipURI(cfg *Config) string {
 	rootPath := getSystemBackupURI(cfg.Name, cfg.LonghornVersion)
-	return filepath.Join(rootPath, ZipFile)
+	return pathpkg.Join(rootPath, ZipFile)
 }
 
 func GetSystemBackupURL(name, longhornVersion, backupTarget string) (string, error) {
@@ -170,17 +170,17 @@ func GetSystemBackupURL(name, longhornVersion, backupTarget string) (string, err
 		return "", errors.New("getting system backup URL: missing Longhorn version")
 	}
 
-	u.Path = filepath.Join(u.Path, getSystemBackupURI(name, longhornVersion))
+	u.Path = pathpkg.Join(u.Path, getSystemBackupURI(name, longhornVersion))
 	return u.String(), nil
 }
 
 func getSystemBackupURI(name, longhornVersion string) string {
-	return filepath.Join(backupstore.GetBackupstoreBase(),
+	return pathpkg.Join(backupstore.GetBackupstoreBase(),
 		SubDirectory, longhornVersion, name) + "/"
 }
 
 func getSystemBackups(driver backupstore.BackupStoreDriver) (SystemBackups, error) {
-	systemBackupURI := filepath.Join(backupstore.GetBackupstoreBase(), SubDirectory)
+	systemBackupURI := pathpkg.Join(backupstore.GetBackupstoreBase(), SubDirectory)
 	lv1Dirs, err := driver.List(systemBackupURI)
 	if err != nil {
 		log.WithError(err).Warnf("Failed to list 1st level directory %v", systemBackupURI)
@@ -190,7 +190,7 @@ func getSystemBackups(driver backupstore.BackupStoreDriver) (SystemBackups, erro
 	errs := []string{}
 	systemBackups := SystemBackups{}
 	for _, longhornVersion := range lv1Dirs {
-		path := filepath.Join(systemBackupURI, longhornVersion)
+		path := pathpkg.Join(systemBackupURI, longhornVersion)
 		lv2Dirs, err := driver.List(path)
 		if err != nil {
 			log.WithError(err).Warnf("Failed to list 2nd level directory %v", path)
@@ -198,7 +198,7 @@ func getSystemBackups(driver backupstore.BackupStoreDriver) (SystemBackups, erro
 		}
 
 		for _, name := range lv2Dirs {
-			systemBackups[Name(name)] = URI(filepath.Join(path, name))
+			systemBackups[Name(name)] = URI(pathpkg.Join(path, name))
 		}
 	}
 

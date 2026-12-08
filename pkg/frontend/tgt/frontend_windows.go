@@ -61,6 +61,13 @@ func (t *Tgt) Startup(rwu types.ReaderWriterUnmapperAt) error {
 	return nil
 }
 
+// StartInitiatorAndWaitForDeviceReady has nothing to wait for: the Windows
+// engine serves the iSCSI frontend's data endpoint, and the instance manager's
+// target attaches it, so the frontend is up once Startup returns.
+func (t *Tgt) StartInitiatorAndWaitForDeviceReady() error {
+	return nil
+}
+
 func (t *Tgt) Shutdown() error {
 	if err := t.s.Shutdown(); err != nil {
 		return err

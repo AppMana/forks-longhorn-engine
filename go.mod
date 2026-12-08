@@ -116,10 +116,10 @@ require (
 	sigs.k8s.io/json v0.0.0-20250730193827-2d320260d730 // indirect
 )
 
-replace github.com/longhorn/backupstore => github.com/AppMana/forks-backupstore v0.0.0-20261208034252-1235a26a3f9a
+replace github.com/longhorn/backupstore => github.com/AppMana/forks-backupstore v0.0.0-20261208040245-e58cac904c1e
 
-replace github.com/longhorn/go-common-libs => github.com/AppMana/forks-go-common-libs v0.0.0-20261208034015-f19a94c91e0c
+replace github.com/longhorn/go-common-libs => github.com/AppMana/forks-go-common-libs v0.0.0-20261208040227-a51db8e63511
 
-replace github.com/longhorn/go-iscsi-helper => github.com/AppMana/forks-go-iscsi-helper v0.0.0-20261208034050-f347e49e9ccf
+replace github.com/longhorn/go-iscsi-helper => github.com/AppMana/forks-go-iscsi-helper v0.0.0-20261208040242-a652df225c59
 
 replace github.com/longhorn/sparse-tools => github.com/AppMana/forks-sparse-tools v0.0.0-20261207165224-8ee1d8de7a8e

@@ -363,7 +363,7 @@ github.com/kr/pretty
 # github.com/kr/text v0.2.0
 ## explicit
 github.com/kr/text
-# github.com/longhorn/backupstore v0.0.0-20261126014319-1a59e1ebb9d9 => github.com/AppMana/forks-backupstore v0.0.0-20261208034252-1235a26a3f9a
+# github.com/longhorn/backupstore v0.0.0-20261126014319-1a59e1ebb9d9 => github.com/AppMana/forks-backupstore v0.0.0-20261208040245-e58cac904c1e
 ## explicit; go 1.26.0
 github.com/longhorn/backupstore
 github.com/longhorn/backupstore/azblob
@@ -380,7 +380,7 @@ github.com/longhorn/backupstore/systembackup
 github.com/longhorn/backupstore/types
 github.com/longhorn/backupstore/util
 github.com/longhorn/backupstore/vfs
-# github.com/longhorn/go-common-libs v0.0.0-20261023023359-4e90b601fcb9 => github.com/AppMana/forks-go-common-libs v0.0.0-20261208034015-f19a94c91e0c
+# github.com/longhorn/go-common-libs v0.0.0-20261023023359-4e90b601fcb9 => github.com/AppMana/forks-go-common-libs v0.0.0-20261208040227-a51db8e63511
 ## explicit; go 1.26.0
 github.com/longhorn/go-common-libs/backingimage
 github.com/longhorn/go-common-libs/backup
@@ -394,7 +394,7 @@ github.com/longhorn/go-common-libs/sync
 github.com/longhorn/go-common-libs/sys
 github.com/longhorn/go-common-libs/types
 github.com/longhorn/go-common-libs/utils
-# github.com/longhorn/go-iscsi-helper v0.0.0-20261111091915-a9bc4284e8cf => github.com/AppMana/forks-go-iscsi-helper v0.0.0-20261208034050-f347e49e9ccf
+# github.com/longhorn/go-iscsi-helper v0.0.0-20261111091915-a9bc4284e8cf => github.com/AppMana/forks-go-iscsi-helper v0.0.0-20261208040242-a652df225c59
 ## explicit; go 1.26.0
 github.com/longhorn/go-iscsi-helper/iscsi
 github.com/longhorn/go-iscsi-helper/iscsidev
@@ -713,7 +713,7 @@ k8s.io/utils/keymutex
 ## explicit; go 1.23
 sigs.k8s.io/json
 sigs.k8s.io/json/internal/golang/encoding/json
-# github.com/longhorn/backupstore => github.com/AppMana/forks-backupstore v0.0.0-20261208034252-1235a26a3f9a
-# github.com/longhorn/go-common-libs => github.com/AppMana/forks-go-common-libs v0.0.0-20261208034015-f19a94c91e0c
-# github.com/longhorn/go-iscsi-helper => github.com/AppMana/forks-go-iscsi-helper v0.0.0-20261208034050-f347e49e9ccf
+# github.com/longhorn/backupstore => github.com/AppMana/forks-backupstore v0.0.0-20261208040245-e58cac904c1e
+# github.com/longhorn/go-common-libs => github.com/AppMana/forks-go-common-libs v0.0.0-20261208040227-a51db8e63511
+# github.com/longhorn/go-iscsi-helper => github.com/AppMana/forks-go-iscsi-helper v0.0.0-20261208040242-a652df225c59
 # github.com/longhorn/sparse-tools => github.com/AppMana/forks-sparse-tools v0.0.0-20261207165224-8ee1d8de7a8e

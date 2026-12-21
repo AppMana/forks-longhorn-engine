@@ -12,6 +12,7 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/gorilla/handlers v1.5.2
 	github.com/gorilla/mux v1.8.1
+	github.com/klauspost/compress v1.20.2
 	github.com/longhorn/backupstore v0.0.0-20261126014319-1a59e1ebb9d9
 	github.com/longhorn/go-common-libs v0.0.0-20261114062950-d3ec8b4403d1
 	github.com/longhorn/go-iscsi-helper v0.0.0-20261111091915-a9bc4284e8cf
@@ -78,7 +79,6 @@ require (
 	github.com/google/flatbuffers v25.12.19+incompatible // indirect
 	github.com/gorilla/context v1.1.2 // indirect
 	github.com/gorilla/websocket v1.5.4-0.20250319132907-e064f32e3674 // indirect
-	github.com/klauspost/compress v1.20.2 // indirect
 	github.com/klauspost/cpuid/v2 v2.4.0 // indirect
 	github.com/kr/pretty v0.3.1 // indirect
 	github.com/kr/text v0.2.0 // indirect
@@ -116,10 +116,10 @@ require (
 	sigs.k8s.io/json v0.0.0-20250730193827-2d320260d730 // indirect
 )
 
-replace github.com/longhorn/backupstore => github.com/AppMana/forks-backupstore v0.0.0-20261208040245-e58cac904c1e
+replace github.com/longhorn/backupstore => github.com/AppMana/forks-backupstore v0.0.0-20261221014921-78fd1a6dd3af
 
-replace github.com/longhorn/go-common-libs => github.com/AppMana/forks-go-common-libs v0.0.0-20261208040227-a51db8e63511
+replace github.com/longhorn/go-common-libs => github.com/AppMana/forks-go-common-libs v0.0.0-20261221014822-a0cad5224274
 
-replace github.com/longhorn/go-iscsi-helper => github.com/AppMana/forks-go-iscsi-helper v0.0.0-20261208040242-a652df225c59
+replace github.com/longhorn/go-iscsi-helper => github.com/AppMana/forks-go-iscsi-helper v0.0.0-20261221014923-5dada4372b6f
 
-replace github.com/longhorn/sparse-tools => github.com/AppMana/forks-sparse-tools v0.0.0-20261207165224-8ee1d8de7a8e
+replace github.com/longhorn/sparse-tools => github.com/AppMana/forks-sparse-tools v0.0.0-20261221014818-9f6a42070a1c

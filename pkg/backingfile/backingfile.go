@@ -44,7 +44,7 @@ func OpenBackingFile(file string) (*BackingFile, error) {
 			return nil, err
 		}
 	case "raw":
-		if f, err = sparse.NewDirectFileIoProcessor(file, os.O_RDONLY, 04444, false); err != nil {
+		if f, err = sparse.NewBufferedFileIoProcessor(file, os.O_RDONLY, 04444); err != nil {
 			return nil, err
 		}
 	default:

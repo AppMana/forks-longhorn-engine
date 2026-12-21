@@ -27,10 +27,24 @@ import (
 	bhttp "github.com/longhorn/backupstore/http"
 )
 
+type s3ClientCacheKey struct {
+	region             string
+	endpoints          string
+	virtualHostedStyle string
+	signAcceptEncoding string
+	accessKeyID        string
+	secretAccessKey    string
+	sessionToken       string
+	retryBackoff       bool
+}
+
 type service struct {
 	Region string
 	Bucket string
 	Client *http.Client
+
+	mu     sync.Mutex
+	cached map[s3ClientCacheKey]*s3.Client
 }
 
 const (
@@ -132,6 +146,28 @@ func newService(u *url.URL) (*service, error) {
 }
 
 func (s *service) newInstance(ctx context.Context, retryBackoff bool) (*s3.Client, error) {
+	endpoints := os.Getenv("AWS_ENDPOINTS")
+	virtualHostedStyleEnabled := os.Getenv(VirtualHostedStyle)
+	cacheKey := s3ClientCacheKey{
+		region:             s.Region,
+		endpoints:          endpoints,
+		virtualHostedStyle: virtualHostedStyleEnabled,
+		signAcceptEncoding: os.Getenv(AWSSignAcceptEncoding),
+		accessKeyID:        os.Getenv("AWS_ACCESS_KEY_ID"),
+		secretAccessKey:    os.Getenv("AWS_SECRET_ACCESS_KEY"),
+		sessionToken:       os.Getenv("AWS_SESSION_TOKEN"),
+		retryBackoff:       retryBackoff,
+	}
+
+	s.mu.Lock()
+	if s.cached != nil {
+		if cli, ok := s.cached[cacheKey]; ok {
+			s.mu.Unlock()
+			return cli, nil
+		}
+	}
+	s.mu.Unlock()
+
 	// Load AWS configuration
 	cfg, err := config.LoadDefaultConfig(ctx,
 		config.WithRegion(s.Region),
@@ -142,14 +178,11 @@ func (s *service) newInstance(ctx context.Context, retryBackoff bool) (*s3.Clien
 	if err != nil {
 		return nil, err
 	}
-	// get custom endpoint
-	endpoints := os.Getenv("AWS_ENDPOINTS")
 	if endpoints != "" {
 		cfg.BaseEndpoint = aws.String(endpoints)
 	}
 
 	usePathStyle := false
-	virtualHostedStyleEnabled := os.Getenv(VirtualHostedStyle)
 	if virtualHostedStyleEnabled == "true" {
 		usePathStyle = false
 	} else if virtualHostedStyleEnabled == "false" {
@@ -163,8 +196,12 @@ func (s *service) newInstance(ctx context.Context, retryBackoff bool) (*s3.Clien
 	}
 
 	// Create S3 client with options
-	return s3.NewFromConfig(cfg, func(o *s3.Options) {
+	cli := s3.NewFromConfig(cfg, func(o *s3.Options) {
 		o.UsePathStyle = usePathStyle
+		// Disable Expect: 100-continue on >= 2 MiB PutObject requests so
+		// compressed 2 MiB backup blocks never stall for ExpectContinueTimeout
+		// against S3-compatible servers that do not send interim 100 Continue.
+		o.ContinueHeaderThresholdBytes = -1
 		if retryBackoff {
 			o.Retryer = retry.NewStandard(func(so *retry.StandardOptions) {
 				so.MaxAttempts = AWSRetryMaximumAttempts
@@ -177,7 +214,15 @@ func (s *service) newInstance(ctx context.Context, retryBackoff bool) (*s3.Clien
 		if ignoreAcceptEncodingSigning(endpoints) {
 			ignoreSigningHeaders(o, []string{"Accept-Encoding"})
 		}
-	}), nil
+	})
+
+	s.mu.Lock()
+	if s.cached == nil {
+		s.cached = make(map[s3ClientCacheKey]*s3.Client, 2)
+	}
+	s.cached[cacheKey] = cli
+	s.mu.Unlock()
+	return cli, nil
 }
 
 func (s *service) Close() {

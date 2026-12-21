@@ -655,16 +655,15 @@ func (r *Replica) GetSnapshotSizeUsage() int64 {
 	defer r.RUnlock()
 
 	var (
-		backingDiskName   string
+		backingDiskName   = r.info.BackingFilePath
 		totalSnapshotSize int64
 	)
-	// index 0 is nil or backing file
-	if r.activeDiskData[0] != nil {
+	if backingDiskName == "" && r.activeDiskData[0] != nil {
 		backingDiskName = r.activeDiskData[0].Name
 	}
 	for _, disk := range r.activeDiskData {
 		// exclude volume head, backing disk, and removed disks
-		if disk == nil || disk.Removed || disk.Name == backingDiskName || disk.Name == r.info.Head {
+		if disk == nil || disk.Removed || disk.Name == "" || disk.Name == backingDiskName || disk.Name == r.info.Head {
 			continue
 		}
 		totalSnapshotSize += r.getDiskSize(disk.Name)
@@ -1506,17 +1505,16 @@ func (r *Replica) getSnapshotCountTotal() int {
 
 func (r *Replica) getSnapshotCountUsage() int {
 	var (
-		backingDiskName string
+		backingDiskName = r.info.BackingFilePath
 		snapshotCount   int
 	)
-	// index 0 is nil or backing file
-	if r.activeDiskData[0] != nil {
+	if backingDiskName == "" && r.activeDiskData[0] != nil {
 		backingDiskName = r.activeDiskData[0].Name
 	}
 
 	for _, disk := range r.diskData {
 		// exclude volume head, backing disk, and removed disks
-		if disk == nil || disk.Removed || disk.Name == backingDiskName || disk.Name == r.info.Head {
+		if disk == nil || disk.Removed || disk.Name == "" || disk.Name == backingDiskName || disk.Name == r.info.Head {
 			continue
 		}
 		snapshotCount++
@@ -1536,7 +1534,12 @@ func (r *Replica) getRemainSnapshotCounts() int {
 }
 
 func (r *Replica) getDiskSize(disk string) int64 {
-	ret := util.GetFileActualSize(r.diskPath(disk))
+	var ret int64
+	if r.info.BackingFilePath != "" && disk == r.info.BackingFilePath {
+		ret = util.GetPlainFileActualSize(r.diskPath(disk))
+	} else {
+		ret = util.GetFileActualSize(r.diskPath(disk))
+	}
 	if ret == -1 {
 		errMessage := fmt.Sprintf("Failed to get file %v size", r.diskPath(disk))
 		if r.info.Error == "" {

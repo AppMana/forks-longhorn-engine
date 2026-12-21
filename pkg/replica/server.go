@@ -303,6 +303,9 @@ func (s *Server) Delete() error {
 
 	err := s.r.Delete()
 	s.r = nil
+	if s.backing != nil && s.backing.Disk != nil {
+		_ = s.backing.Disk.Close()
+	}
 	return err
 }
 

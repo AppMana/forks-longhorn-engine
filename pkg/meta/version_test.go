@@ -27,6 +27,9 @@ func TestPlatformCapabilities(t *testing.T) {
 			if !slices.Contains(advertised, CapabilityStrictLocal) {
 				t.Fatalf("Windows %s does not advertise strict-local", role)
 			}
+			if !slices.Contains(advertised, CapabilityBackingImage) {
+				t.Fatalf("Windows %s does not advertise backing-image", role)
+			}
 		}
 		if !slices.Contains(capabilities.Frontend, CapabilityReFS) {
 			t.Fatal("Windows frontend does not advertise ReFS")

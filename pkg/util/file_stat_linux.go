@@ -44,6 +44,10 @@ func GetFileActualSize(file string) int64 {
 	return stat.Blocks * BlockSizeLinux
 }
 
+func GetPlainFileActualSize(file string) int64 {
+	return GetFileActualSize(file)
+}
+
 func GetHeadFileModifyTimeAndSize(file string) (int64, int64, error) {
 	var stat syscall.Stat_t
 	if err := syscall.Stat(file, &stat); err != nil {

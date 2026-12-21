@@ -75,6 +75,7 @@ func GetCapabilities() EngineCapabilities {
 		CapabilityRWOP,
 		CapabilityBestEffort,
 		CapabilityStrictLocal,
+		CapabilityBackingImage,
 	}
 	if runtime.GOOS == "windows" {
 		return EngineCapabilities{
@@ -94,7 +95,6 @@ func GetCapabilities() EngineCapabilities {
 		}
 	}
 
-	base = append(base, CapabilityBackingImage)
 	linux := append(base,
 		CapabilityRWX,
 		CapabilityEncryption,

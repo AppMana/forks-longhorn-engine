@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -390,7 +391,7 @@ func (s *SyncAgentServer) VolumeExport(ctx context.Context, req *enginerpc.Volum
 	if err := r.Preload(req.ExportBackingImageIfExist); err != nil {
 		return nil, err
 	}
-	if err := sparse.SyncContentWithContextAndRetry(ctx, req.SnapshotFileName, r, r.Info().Size, remoteAddress, int(req.FileSyncHttpClientTimeout), true, false); err != nil {
+	if err := sparse.SyncContentWithContextAndRetry(ctx, req.SnapshotFileName, r, r.Info().Size, remoteAddress, int(req.FileSyncHttpClientTimeout), false, false); err != nil {
 		return nil, err
 	}
 
@@ -502,8 +503,12 @@ func (s *SyncAgentServer) fileSyncLocal(ctx context.Context, req *enginerpc.File
 	}()
 
 	for _, info := range req.SyncFileInfoList {
-		sourcePath := filepath.Join("/host", req.LocalSync.SourcePath, info.FromFileName)
-		targetPath := filepath.Join("/host", req.LocalSync.TargetPath, info.ToFileName)
+		sourcePath := filepath.Join(req.LocalSync.SourcePath, info.FromFileName)
+		targetPath := filepath.Join(req.LocalSync.TargetPath, info.ToFileName)
+		if runtime.GOOS != "windows" {
+			sourcePath = filepath.Join("/host", sourcePath)
+			targetPath = filepath.Join("/host", targetPath)
+		}
 		targetPaths = append(targetPaths, targetPath)
 
 		log.Tracef("Copying file %v to %v", sourcePath, targetPath)

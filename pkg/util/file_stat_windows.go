@@ -82,6 +82,28 @@ func GetFileActualSize(path string) int64 {
 	return size
 }
 
+// GetPlainFileActualSize returns the physical bytes allocated on disk for a
+// non-layer file (such as a shared BackingImage file, which has no
+// .longhorn-allocation map) without poisoning replica status on sparse files.
+func GetPlainFileActualSize(path string) int64 {
+	file, err := sparse.NewBufferedFileIoProcessor(path, os.O_RDONLY, 0)
+	if err != nil {
+		logrus.WithError(err).Errorf("Failed to open plain file %v for size", path)
+		return -1
+	}
+	defer func() { _ = file.Close() }()
+
+	info := fileStandardInfo{}
+	if err := windows.GetFileInformationByHandleEx(
+		windows.Handle(file.GetFile().Fd()), windows.FileStandardInfo,
+		(*byte)(unsafe.Pointer(&info)), uint32(unsafe.Sizeof(info)),
+	); err != nil {
+		logrus.WithError(err).Errorf("Failed to query plain file %v allocation size", path)
+		return -1
+	}
+	return info.AllocationSize
+}
+
 func GetHeadFileModifyTimeAndSize(path string) (int64, int64, error) {
 	fileInfo, err := os.Stat(path)
 	if err != nil {

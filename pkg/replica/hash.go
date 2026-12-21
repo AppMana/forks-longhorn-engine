@@ -32,8 +32,7 @@ import (
 const (
 	defaultHashMethod = "crc64"
 
-	FileLockDirectory = "/host/var/lib/longhorn/.lock"
-	HashLockFileName  = "hash"
+	HashLockFileName = "hash"
 
 	checkInterval = 10 * 1024 * 1024
 )
@@ -364,7 +363,7 @@ func (t *SnapshotHashJob) isSilentCorruptionAlreadyDetected(currentChangeTime st
 func (t *SnapshotHashJob) isRehashRequired(currentChangeTime string) (bool, string, error) {
 	info, err := GetSnapshotHashInfoFromChecksumFile(t.SnapshotName)
 	if err != nil || info == nil {
-		if !strings.Contains(err.Error(), syscall.ENOENT.Error()) {
+		if err != nil && !os.IsNotExist(err) && !strings.Contains(err.Error(), syscall.ENOENT.Error()) {
 			return true, "", errors.Wrapf(err, "failed to get snapshot %v last hash info from checksum file", t.SnapshotName)
 		}
 		return true, "", nil
@@ -428,7 +427,7 @@ func (rf readerFunc) Read(p []byte) (n int, err error) {
 func dataCopyWithExistenceCheck(ctx context.Context, dst io.Writer, src io.Reader, path string) error {
 	var readBytes int64
 
-	_, err := io.Copy(dst, readerFunc(func(p []byte) (int, error) {
+	_, err := io.CopyBuffer(dst, readerFunc(func(p []byte) (int, error) {
 		select {
 		case <-ctx.Done():
 			return 0, ctx.Err()
@@ -448,7 +447,7 @@ func dataCopyWithExistenceCheck(ctx context.Context, dst io.Writer, src io.Reade
 
 			return n, err
 		}
-	}))
+	}), sparse.AllocateAligned(32*1024))
 
 	return err
 }

@@ -78,7 +78,7 @@ jobs:
           docker buildx build --pull --platform linux/amd64 \
             --provenance=false --sbom=false "${output[@]}" \
             --build-arg ARCH=amd64 \
-            --build-arg SRC_TAG=v1.13.0 \
+            --build-arg SRC_TAG=v1.13.1 \
             --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
             --label "org.opencontainers.image.revision=${{ github.sha }}" \
             -t "$IMAGE:$TAG-linux-amd64" -f package/Dockerfile .
